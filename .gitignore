@@ -1,8 +1,22 @@
-node_modules/
-dist/
-.DS_Store
-*.log
-.env
-.env.local
-data/crime/*.csv
+# Data artifacts — never commit raw or processed data (PRD §11)
 data/raw/
+data/processed/
+
+# OSMnx HTTP response cache
+cache/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.uv/
+*.egg-info/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Node / web
+web/node_modules/
+web/dist/
