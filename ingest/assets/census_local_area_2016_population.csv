@@ -1,0 +1,6 @@
+# Trimmed extract of CensusLocalAreaProfiles2016.csv (City of Vancouver open data,
+# credit: Statistics Canada Census 2016, custom order for CoV Local Areas).
+# Full file: https://webtransfer.vancouver.ca/opendata/csv/CensusLocalAreaProfiles2016.csv
+# (Cloudflare-gated; fetch in a browser.) Only the total-population row is kept.
+ID,Variable,Arbutus-Ridge ,Downtown ,Dunbar-Southlands ,Fairview ,Grandview-Woodland ,Hastings-Sunrise ,Kensington-Cedar Cottage ,Kerrisdale ,Killarney ,Kitsilano ,Marpole ,Mount Pleasant ,Oakridge ,Renfrew-Collingwood ,Riley Park ,Shaughnessy ,South Cambie ,Strathcona ,Sunset ,Victoria-Fraserview,West End ,West Point Grey ,Vancouver CSD ,Vancouver CMA 
+1, Total - Age groups and average age of the population - 100% data ,"15,295","62,030","21,425","33,620","29,175","34,575","49,325","13,975","29,325","43,045","24,460","32,955","13,030","51,530","22,555","8,430","7,970","12,585","36,500","31,065","47,200","13,065","631,485","2,463,430"
