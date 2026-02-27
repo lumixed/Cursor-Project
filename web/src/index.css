@@ -1,0 +1,376 @@
+:root {
+  --panel-bg: rgba(20, 24, 31, 0.92);
+  --panel-fg: #e8ecf1;
+  --muted: #9aa5b1;
+  --accent: #ff6a3d;
+  --safe: #35b779;
+  --border: rgba(255, 255, 255, 0.09);
+  --radius: 12px;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  width: 100%;
+}
+#map {
+  position: absolute;
+  inset: 0;
+}
+
+/* --- Control panel --- */
+.panel {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  width: 340px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  background: var(--panel-bg);
+  color: var(--panel-fg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 18px 14px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  z-index: 5;
+}
+.panel h1 {
+  font-size: 17px;
+  margin: 0 0 2px;
+  letter-spacing: -0.01em;
+}
+.panel .sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+.field {
+  margin-bottom: 16px;
+}
+.field label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.field label .val {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.geocode {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.geocode input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  color: var(--panel-fg);
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-size: 12.5px;
+}
+.geocode button,
+.btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border);
+  color: var(--panel-fg);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.btn:hover,
+.geocode button:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* --- Stat line --- */
+.stats {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 14px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.stats .headline {
+  font-size: 14px;
+  line-height: 1.35;
+  margin-bottom: 8px;
+}
+.stats .headline b {
+  color: var(--safe);
+}
+.stats .headline b.cost {
+  color: var(--accent);
+}
+.stats .grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 12px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.stats .grid .n {
+  color: var(--panel-fg);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+/* --- Legend / toggles --- */
+.legend {
+  margin-bottom: 14px;
+}
+.legend .bar {
+  height: 10px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+}
+.legend .ends {
+  margin-top: 4px;
+}
+.toggles {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.toggles .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.toggles .row.disabled {
+  color: var(--muted);
+}
+.toggles .m3 {
+  font-size: 9.5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0 4px;
+  color: var(--muted);
+}
+
+.hint {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.err {
+  color: #ff8a7a;
+  font-size: 11.5px;
+  margin-top: 6px;
+}
+
+/* --- Disclosure (persistent, not dismissible) --- */
+.disclosure {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: rgba(12, 14, 18, 0.9);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+  z-index: 5;
+  backdrop-filter: blur(6px);
+}
+.disclosure b {
+  color: #cbd3dc;
+}
+
+/* --- deck.gl tooltip --- */
+.deck-tooltip {
+  font-size: 11.5px !important;
+  background: var(--panel-bg) !important;
+  color: var(--panel-fg) !important;
+  border: 1px solid var(--border);
+  border-radius: 8px !important;
+  padding: 9px 11px !important;
+  max-width: 240px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* --- Mobile: panel becomes a bottom sheet; disclosure moves to the top so it
+       stays persistently visible (PRD §9) without fighting the sheet. --- */
+@media (max-width: 640px) {
+  .panel {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-height: 44vh;
+    border-radius: 14px 14px 0 0;
+    padding: 12px 14px 10px;
+    z-index: 6;
+  }
+  .panel h1 {
+    font-size: 15px;
+  }
+  .disclosure {
+    top: 0;
+    bottom: auto;
+    border-top: none;
+    border-bottom: 1px solid var(--border);
+    font-size: 9.5px;
+    padding: 5px 10px;
+  }
+  .deck-tooltip {
+    display: none !important; /* hover has no meaning on touch */
+  }
+}
+
+/* --- About / methodology overlay --- */
+.about-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 10, 14, 0.72);
+  backdrop-filter: blur(4px);
+  z-index: 10;
+}
+.about {
+  position: absolute;
+  inset: 24px;
+  max-width: 680px;
+  margin: 0 auto;
+  background: var(--panel-bg);
+  color: var(--panel-fg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px 26px;
+  overflow-y: auto;
+  z-index: 11;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.about h2 {
+  font-size: 18px;
+  margin: 0 0 4px;
+}
+.about h3 {
+  font-size: 13px;
+  margin: 18px 0 6px;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.about p {
+  margin: 0 0 10px;
+  color: #cbd3dc;
+}
+.about .close {
+  position: sticky;
+  top: 0;
+  float: right;
+  margin: -6px -8px 0 12px;
+}
+.about table {
+  border-collapse: collapse;
+  font-size: 12.5px;
+  margin: 6px 0 10px;
+}
+.about td,
+.about th {
+  border: 1px solid var(--border);
+  padding: 4px 10px;
+  text-align: left;
+}
+.about th {
+  color: var(--muted);
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .about {
+    inset: 30px 8px 8px;
+    padding: 16px;
+  }
+}
+
+/* --- Dev weights panel --- */
+.weights {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 12px;
+  margin-bottom: 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.weights .whead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.linkbtn {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0;
+}
+.wrow {
+  display: grid;
+  grid-template-columns: 66px 1fr 34px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.wrow .wlabel {
+  font-size: 12px;
+}
+.wrow .wval {
+  font-size: 11.5px;
+  text-align: right;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.whint {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-top: 6px;
+}
