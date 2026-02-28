@@ -24,9 +24,7 @@ def test_parse_population_maps_names():
     assert 600_000 < pop.sum() < 700_000
 
 
-@pytest.mark.skipif(
-    not config.CRIME_HEXES_PARQUET.exists(), reason="run ingest.crime first"
-)
+@pytest.mark.skipif(not config.CRIME_HEXES_PARQUET.exists(), reason="run ingest.crime first")
 def test_unscored_hexes_masked_not_safe():
     """Stanley Park / Musqueam: crime NaN, composite renormalized — never 0."""
     import pandas as pd
@@ -43,6 +41,7 @@ def test_unscored_hexes_masked_not_safe():
     assert math.isfinite(danger) and danger > 0  # scored from remaining factors
 
 
+@pytest.mark.skipif(not config.CRIME_HEXES_PARQUET.exists(), reason="run ingest.crime first")
 def test_scored_ranks_rates_not_counts():
     """CBD has the most incidents but Strathcona the highest per-capita rate."""
     import pandas as pd

@@ -7,7 +7,8 @@ either artifact is missing so the suite stays runnable without network access.
 
 from __future__ import annotations
 
-import networkx as nx
+from itertools import pairwise
+
 import pytest
 
 from core import config, routing, scoring
@@ -48,8 +49,7 @@ def test_alpha0_matches_osmnx_shortest_path(graph):
     # Same total length (node sequences can differ on ties, lengths cannot).
     our_len = ours.length_m
     ox_len = sum(
-        min(d.get("length", 0.0) for d in graph[u][v].values())
-        for u, v in zip(ox_path[:-1], ox_path[1:])
+        min(d.get("length", 0.0) for d in graph[u][v].values()) for u, v in pairwise(ox_path)
     )
     assert our_len == pytest.approx(ox_len, rel=1e-6)
 
@@ -66,7 +66,7 @@ def test_high_alpha_is_longer_and_safer(graph):
 def test_route_is_connected(graph):
     """Returned node path is a valid walk in the graph."""
     r = routing.route(graph, ORIGIN, DEST, alpha=1.0)
-    for u, v in zip(r.nodes[:-1], r.nodes[1:]):
+    for u, v in pairwise(r.nodes):
         assert graph.has_edge(u, v)
 
 

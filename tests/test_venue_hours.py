@@ -16,8 +16,8 @@ from ingest.venues import open_past
     "hours",
     [
         "24/7",
-        "Mo-Su 18:00-02:00",       # wraps past midnight
-        "Mo-Fr 10:00-23:00",       # closes after the 22:00 cutoff
+        "Mo-Su 18:00-02:00",  # wraps past midnight
+        "Mo-Fr 10:00-23:00",  # closes after the 22:00 cutoff
         "Mo-Th 11:00-22:30; Fr-Sa 11:00-01:00",
         "open 24 hours",
     ],
@@ -31,10 +31,10 @@ def test_open_late(hours):
     [
         "Mo-Su 09:00-17:00",
         "Mo-Fr 08:30-16:00; Sa 10:00-14:00",
-        "sunrise-sunset",           # no parseable times -> not counted
+        "sunrise-sunset",  # no parseable times -> not counted
         "",
-        None,                       # missing tag: unknown, never "open late"
-        123,                        # junk type
+        None,  # missing tag: unknown, never "open late"
+        123,  # junk type
     ],
 )
 def test_not_open_late(hours):

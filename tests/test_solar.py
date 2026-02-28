@@ -19,9 +19,9 @@ TOL_H = 25 / 60
 @pytest.mark.parametrize(
     "d, sunrise, sunset",
     [
-        (date(2026, 6, 21), 5.12, 21.37),   # summer solstice ~05:07 / 21:22
+        (date(2026, 6, 21), 5.12, 21.37),  # summer solstice ~05:07 / 21:22
         (date(2026, 12, 21), 8.08, 16.27),  # winter solstice ~08:05 / 16:16
-        (date(2026, 3, 20), 7.22, 19.42),   # equinox       ~07:13 / 19:25
+        (date(2026, 3, 20), 7.22, 19.42),  # equinox       ~07:13 / 19:25
     ],
 )
 def test_known_dates(d, sunrise, sunset):
