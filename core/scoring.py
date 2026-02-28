@@ -16,10 +16,12 @@ the per-edge routing cost, so the two can never drift.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from core import config
@@ -40,7 +42,9 @@ def load_layers() -> pd.DataFrame:
         raise FileNotFoundError(
             "crime_hexes.parquet missing — run `uv run python -m ingest.crime` first"
         )
-    df = pd.read_parquet(config.CRIME_HEXES_PARQUET)  # h3, lat, lng, neighbourhood, crime_count, crime_pct
+    df = pd.read_parquet(
+        config.CRIME_HEXES_PARQUET
+    )  # h3, lat, lng, neighbourhood, crime_count, crime_pct
 
     def merge(path: Path, col: str, default: float):
         nonlocal df
@@ -88,8 +92,6 @@ def composite_danger(
     remaining factors with the weights renormalized, and the crime contribution
     is reported as ``None`` ("no data"), never as zero ("safe").
     """
-    import math
-
     dark_pen = (1.0 - lighting_pct) if is_night else 0.0
     empty_pen = (1.0 - open_venue_pct) if is_night else 0.0
 
@@ -131,7 +133,7 @@ class HexSurface:
     factors: dict[str, dict[str, float]]
     raw: dict[str, dict[str, float]]  # h3 -> per-layer values incl. transit/eyes
     meta: dict[str, dict] = field(default_factory=dict)  # h3 -> {neighbourhood, crime_count}
-    transit24: dict[str, "object"] = field(default_factory=dict)  # h3 -> np.ndarray(24)
+    transit24: dict[str, np.ndarray] = field(default_factory=dict)  # h3 -> hourly transit pct
 
     def get(self, h3_index: str, default: float = 0.0) -> float:
         return self.danger.get(h3_index, default)
@@ -150,21 +152,17 @@ def build_surface(
     sun = sun_times(on)
     night = sun.is_night(hour)
 
-    import numpy as np
-
     danger: dict[str, float] = {}
     factors: dict[str, dict[str, float]] = {}
     raw: dict[str, dict[str, float]] = {}
     meta: dict[str, dict] = {}
-    transit24: dict[str, object] = {}
+    transit24: dict[str, np.ndarray] = {}
 
     for row in df.itertuples(index=False):
         tvec = np.array([getattr(row, f"t{h}", 0.0) for h in range(24)])
         transit_now = float(tvec[hour])
         eyes = max(float(row.open_venue_pct), transit_now)  # §5.3
-        d, f = composite_danger(
-            row.crime_pct, row.collision_pct, row.lighting_pct, eyes, night, w
-        )
+        d, f = composite_danger(row.crime_pct, row.collision_pct, row.lighting_pct, eyes, night, w)
         danger[row.h3] = d
         factors[row.h3] = f
         transit24[row.h3] = tvec
@@ -185,6 +183,12 @@ def build_surface(
         }
 
     return HexSurface(
-        hour=hour, sun=sun, is_night=night, danger=danger, factors=factors,
-        raw=raw, meta=meta, transit24=transit24,
+        hour=hour,
+        sun=sun,
+        is_night=night,
+        danger=danger,
+        factors=factors,
+        raw=raw,
+        meta=meta,
+        transit24=transit24,
     )

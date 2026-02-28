@@ -22,15 +22,22 @@ VENUE_HEXES_PARQUET = DATA_PROCESSED / "venue_hexes.parquet"
 TRANSIT_HEXES_PARQUET = DATA_PROCESSED / "transit_hexes.parquet"
 WALK_GRAPH_PATH = DATA_PROCESSED / "walk_graph.graphml"
 
+# Fast-load form of the same graph. Parsing 67 MB of GraphML XML costs ~1.1 GB
+# of transient memory even though the resulting graph is only ~100 MB, which is
+# enough to OOM a small container. The pickle skips the XML parser entirely.
+# Written alongside the GraphML by ingest.network; the GraphML stays the
+# portable, human-inspectable source of truth.
+WALK_GRAPH_PICKLE = DATA_PROCESSED / "walk_graph.pkl"
+
 # M3 layer tunables.
-LIGHTING_BUFFER_M = 25.0        # pole influence radius (PRD §5.2)
-VENUE_OPEN_LATE_HOUR = 22       # a venue counts as "open late" if open past this
+LIGHTING_BUFFER_M = 25.0  # pole influence radius (PRD §5.2)
+VENUE_OPEN_LATE_HOUR = 22  # a venue counts as "open late" if open past this
 
 
 # --- Spatial index (PRD §6.1) ----------------------------------------------
 
-# H3 resolution 9: ~174m edge, ~0.105 km2/cell. Vancouver (~115 km2) -> ~1,100
-# cells, small enough to serve the whole grid to the client in one request.
+# H3 resolution 9: ~174m edge, ~0.105 km2/cell. Vancouver's walkable extent
+# comes to 1,569 cells — small enough to serve the whole grid in one request.
 H3_RESOLUTION = 9
 
 # --- Positional uncertainty smoothing (PRD §6.2) ---------------------------
@@ -89,7 +96,7 @@ class Weights:
         }
 
     @staticmethod
-    def normalized(crime: float, dark: float, empty: float, collision: float) -> "Weights":
+    def normalized(crime: float, dark: float, empty: float, collision: float) -> Weights:
         """Build weights from any non-negative values, scaled to sum to 1.
 
         Used by the dev weights panel so four independent sliders never have to

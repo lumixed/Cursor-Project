@@ -36,8 +36,12 @@ def main(argv: list[str] | None = None) -> int:
 
     t1 = time.perf_counter()
     result = routing.route_with_baseline(
-        graph, tuple(args.origin), tuple(args.dest), args.alpha,
-        is_night=surface.is_night, hour=args.hour,
+        graph,
+        tuple(args.origin),
+        tuple(args.dest),
+        args.alpha,
+        is_night=surface.is_night,
+        hour=args.hour,
     )
     t_route = time.perf_counter() - t1
 
@@ -47,7 +51,7 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"# alpha={args.alpha}: {result['stats']['length_delta_pct']:+.1f}% distance, "
         f"{result['stats']['danger_delta_pct']:+.1f}% exposure  "
-        f"(route {t_route*1000:.0f}ms)",
+        f"(route {t_route * 1000:.0f}ms)",
         file=sys.stderr,
     )
     return 0

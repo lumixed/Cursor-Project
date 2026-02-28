@@ -10,10 +10,13 @@ alpha in [0, 3], user-controlled. alpha=0 is the plain shortest path.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
+from itertools import pairwise
 
 import h3
 import networkx as nx
+import numpy as np
 
 from core import config
 from core.scoring import HexSurface, composite_danger
@@ -43,8 +46,7 @@ def _edge_points(u_data: dict, v_data: dict, attrs: dict) -> list[tuple[float, f
     length = attrs.get("length", 0.0)
     n = max(2, int(length // _EDGE_SAMPLE_STEP_M) + 1)
     return [
-        (lat1 + (lat2 - lat1) * i / (n - 1), lng1 + (lng2 - lng1) * i / (n - 1))
-        for i in range(n)
+        (lat1 + (lat2 - lat1) * i / (n - 1), lng1 + (lng2 - lng1) * i / (n - 1)) for i in range(n)
     ]
 
 
@@ -61,10 +63,6 @@ def annotate_edge_layers(
     res = cfg.h3_resolution
     nodes = graph.nodes
     raw = surface.raw
-
-    import math
-
-    import numpy as np
 
     transit24 = surface.transit24
     zeros24 = np.zeros(24)
@@ -160,7 +158,7 @@ def _route_stats(
     total_len = 0.0
     weighted_danger = 0.0
 
-    for u, v in zip(path[:-1], path[1:]):
+    for u, v in pairwise(path):
         attrs = _min_length_key(graph[u][v])
         length = attrs.get("length", 0.0)
         danger = _edge_danger(attrs, is_night, hour, w)
@@ -187,8 +185,6 @@ def _node_coord_arrays(graph: nx.MultiDiGraph):
     """Cache (node_ids, lat, lng) arrays on the graph for fast nearest search."""
     cache = graph.graph.get("_node_coords")
     if cache is None:
-        import numpy as np
-
         ids = list(graph.nodes)
         lat = np.fromiter((graph.nodes[n]["y"] for n in ids), dtype=float, count=len(ids))
         lng = np.fromiter((graph.nodes[n]["x"] for n in ids), dtype=float, count=len(ids))
@@ -205,13 +201,9 @@ def nearest_node(graph: nx.MultiDiGraph, lat: float, lng: float) -> int:
     return nearest_node_with_distance(graph, lat, lng)[0]
 
 
-def nearest_node_with_distance(
-    graph: nx.MultiDiGraph, lat: float, lng: float
-) -> tuple[int, float]:
+def nearest_node_with_distance(graph: nx.MultiDiGraph, lat: float, lng: float) -> tuple[int, float]:
     """(nearest node, snap distance in metres) — lets callers reject points
     that are nowhere near the walking network (harbour, ocean, off-city)."""
-    import numpy as np
-
     ids, nlat, nlng = _node_coord_arrays(graph)
     cos_lat = np.cos(np.radians(lat))
     dx = (nlng - lng) * cos_lat
@@ -272,8 +264,6 @@ def route_with_baseline(
             "mean_danger": round(chosen.mean_danger, 4),
             "baseline_mean_danger": round(baseline.mean_danger, 4),
             "length_delta_pct": round(pct_delta(chosen.length_m, baseline.length_m), 1),
-            "danger_delta_pct": round(
-                pct_delta(chosen.mean_danger, baseline.mean_danger), 1
-            ),
+            "danger_delta_pct": round(pct_delta(chosen.mean_danger, baseline.mean_danger), 1),
         },
     }

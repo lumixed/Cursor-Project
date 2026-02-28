@@ -1,5 +1,6 @@
 """FastAPI backend (PRD §7, milestones M2–M3).
 
+    GET  /api/health              -> readiness + what is loaded
     GET  /api/hexes?hour={0-23}   -> full city hex grid: composite danger,
                                      per-factor contributions, and raw layers,
                                      for the given hour (night vs day differs)
@@ -11,15 +12,29 @@ danger is computed cheaply per request, so no per-hour re-annotation is needed.
 
 from __future__ import annotations
 
+import math
+import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from api.settings import Settings, configure_logging
 from core import config, routing, scoring
 from core.solar import sun_times
+from ingest.crime import VANCOUVER_BBOX
 from ingest.network import build_walk_graph
+
+# Generous city bounds + max snap distance for friendly rejection of clicks in
+# the harbour / ocean / outside Vancouver (which would otherwise snap silently
+# to the nearest shore node and return a confident-looking nonsense route).
+MAX_SNAP_M = 250.0
+
+SETTINGS = Settings.from_env()
+log = configure_logging(SETTINGS.log_level)
 
 STATE: dict = {}
 _HEX_CACHE: dict[int, list[dict]] = {}
@@ -31,25 +46,49 @@ async def lifespan(app: FastAPI):
         raise RuntimeError(
             "crime_hexes.parquet missing — run `uv run python -m ingest.crime --download`"
         )
+    t0 = time.perf_counter()
     layers = scoring.load_layers()
+    log.info("layers loaded: %d hexes, %d columns", len(layers), len(layers.columns))
+
     graph = build_walk_graph()
+    log.info("walk graph: %d nodes, %d edges", graph.number_of_nodes(), graph.number_of_edges())
+
     # Annotate once with raw layers (uses any hour just to reach surface.raw).
     base_surface = scoring.build_surface(hour=12, layers=layers)
     routing.annotate_edge_layers(graph, base_surface)
 
     STATE["graph"] = graph
     STATE["layers"] = layers
+    STATE["ready_at"] = time.time()
+    log.info("startup complete in %.1fs", time.perf_counter() - t0)
+
+    for hour in SETTINGS.preload_hours:
+        _hex_payload(hour)
+    if SETTINGS.preload_hours:
+        log.info("warmed hex cache for hours %s", list(SETTINGS.preload_hours))
+
     yield
     STATE.clear()
     _HEX_CACHE.clear()
 
 
-app = FastAPI(title="Safe Route Vancouver", lifespan=lifespan)
+app = FastAPI(
+    title="Safe Route Vancouver",
+    description="Risk-aware pedestrian routing over an interpretable H3 risk surface.",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+# The whole hex surface is ~530 KB of JSON and the client refetches it on every
+# change to the hour slider. It is highly repetitive, so gzip takes it to ~60 KB
+# (8.8x) — the single biggest win for anyone loading this over mobile.
+app.add_middleware(GZipMiddleware, minimum_size=1024)
+
+# Added last so CORS is the outermost layer and its headers are present on
+# error responses too.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173",
-                   "http://localhost:5180", "http://127.0.0.1:5180"],
-    allow_methods=["*"],
+    allow_origins=SETTINGS.cors_origins,
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 
@@ -69,15 +108,16 @@ def _weights_from(
     )
 
 
+def _clean(v: float | None) -> float | None:
+    """JSON has no NaN; unscored values go out as null."""
+    return None if v is None or (isinstance(v, float) and math.isnan(v)) else round(v, 4)
+
+
 def _hex_payload(hour: int, weights: config.Weights | None = None) -> list[dict]:
     if weights is None and hour in _HEX_CACHE:
         return _HEX_CACHE[hour]
     cfg = config.ScoringConfig(weights=weights) if weights is not None else config.DEFAULT_SCORING
     surface = scoring.build_surface(hour=hour, cfg=cfg, layers=STATE["layers"])
-    import math
-
-    def _clean(v):  # JSON has no NaN; unscored values go out as null
-        return None if v is None or (isinstance(v, float) and math.isnan(v)) else round(v, 4)
 
     out = []
     for h3, danger in surface.danger.items():
@@ -127,14 +167,6 @@ class RouteRequest(BaseModel):
     weights: dict[str, float] | None = Field(None, description="dev weight overrides")
 
 
-# Generous city bounds + max snap distance for friendly rejection of clicks in
-# the harbour / ocean / outside Vancouver (which would otherwise snap silently
-# to the nearest shore node and return a confident-looking nonsense route).
-from ingest.crime import VANCOUVER_BBOX
-
-MAX_SNAP_M = 250.0
-
-
 def _validate_endpoint(name: str, lat: float, lng: float) -> None:
     lo, la, hi, ha = VANCOUVER_BBOX
     if not (lo <= lng <= hi and la <= lat <= ha):
@@ -165,10 +197,16 @@ def post_route(req: RouteRequest):
         )
     try:
         result = routing.route_with_baseline(
-            STATE["graph"], tuple(req.origin), tuple(req.destination),
-            req.alpha, is_night=is_night, hour=req.hour, w=w,
+            STATE["graph"],
+            tuple(req.origin),
+            tuple(req.destination),
+            req.alpha,
+            is_night=is_night,
+            hour=req.hour,
+            w=w,
         )
     except Exception as exc:
+        log.warning("routing failed for %s -> %s: %s", req.origin, req.destination, exc)
         raise HTTPException(status_code=422, detail=f"routing failed: {exc}") from exc
     result["hour"] = req.hour
     result["is_night"] = is_night
@@ -177,4 +215,31 @@ def post_route(req: RouteRequest):
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "hexes": len(STATE.get("layers", []))}
+    """Readiness probe: reports what is actually loaded, not just liveness."""
+    graph = STATE.get("graph")
+    layers = STATE.get("layers")
+    ready = graph is not None and layers is not None
+    return {
+        "status": "ok" if ready else "loading",
+        "hexes": 0 if layers is None else len(layers),
+        "graph_nodes": 0 if graph is None else graph.number_of_nodes(),
+        "graph_edges": 0 if graph is None else graph.number_of_edges(),
+        "cached_hours": sorted(_HEX_CACHE),
+        "version": app.version,
+    }
+
+
+# --- Optional single-service mode ------------------------------------------
+#
+# If a built frontend is present, serve it from this same app. The client already
+# calls same-origin ``/api`` paths, so one container can serve the whole product:
+# one URL, no CORS to configure, no VITE_API_BASE at build time. In local
+# development ``web/dist`` doesn't exist, so this is skipped and Vite's dev
+# server proxies to the API as usual.
+#
+# Mounted last on purpose: a mount at "/" matches everything, so every /api
+# route and /docs must already be registered above.
+WEB_DIST = config.ROOT / "web" / "dist"
+if WEB_DIST.is_dir():
+    app.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")
+    log.info("serving frontend from %s", WEB_DIST)
