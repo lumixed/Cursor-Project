@@ -1,0 +1,39 @@
+# fly.toml app configuration file generated for safe-route-yvr on 2026-08-06T15:31:09+07:00
+#
+# See https://fly.io/docs/reference/configuration/ for information about how to use this file.
+#
+
+app = 'safe-route-yvr'
+primary_region = 'sjc'
+
+[build]
+  dockerfile = 'Dockerfile.bundled'
+
+[env]
+  SAFEROUTE_LOG_LEVEL = 'INFO'
+  SAFEROUTE_PRELOAD_HOURS = '2,14,21'
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = 'off'
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ['app']
+
+  [[http_service.checks]]
+    interval = '30s'
+    timeout = '5s'
+    grace_period = '3m0s'
+    method = 'GET'
+    path = '/api/health'
+
+[[vm]]
+  # Startup peaks at ~445 MB loading the walk graph from its pickle cache, but
+  # falls back to parsing the 67 MB GraphML if that cache is unusable — and the
+  # XML parser peaks at ~1.1 GB, which OOM-killed this app on a 1 GB machine.
+  # 2 GB covers both paths. Drop to 1 GB only if you also drop the fallback.
+  memory = '2gb'
+  cpu_kind = 'shared'
+  cpus = 1
+  memory_mb = 2048

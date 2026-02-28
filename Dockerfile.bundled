@@ -1,0 +1,78 @@
+# Safe Route Vancouver — the whole product in one image.
+#
+# Builds the frontend, then serves it from the same FastAPI process that serves
+# the API. One container, one URL, no CORS to configure and no VITE_API_BASE:
+# the client already calls same-origin /api paths.
+#
+# Prerequisite: run `make data` first. The image bakes in data/processed/
+# (~80 MB, mostly the cached OSM walk graph), so there is no volume to
+# provision and a restart or a new region needs no extra setup.
+#
+#   make data                                        # once, ~10-20 min
+#   docker build -f Dockerfile.bundled -t safe-route-yvr .
+#   docker run -p 8000:8000 safe-route-yvr           # -> http://localhost:8000
+#
+# Use the plain `Dockerfile` instead for an API-only image with the data
+# mounted at runtime.
+#
+# NOTE ON REDISTRIBUTION: the baked layers derive from OpenStreetMap (ODbL) and
+# TransLink GTFS (non-commercial). Deploying this image for your own use is
+# fine; pushing it to a PUBLIC registry is redistribution and the upstream
+# terms then apply. See LICENSE.
+
+# --- Stage 1: build the frontend -------------------------------------------
+FROM node:22-slim AS web
+
+WORKDIR /web
+# Lockfile first so dependency install caches independently of source edits.
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/ ./
+RUN npm run build
+
+
+# --- Stage 2: runtime ------------------------------------------------------
+FROM python:3.11-slim
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libexpat1 curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+
+WORKDIR /app
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+# Python dependencies first, so source or data edits don't invalidate them.
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev
+
+COPY core/ ./core/
+COPY api/ ./api/
+COPY ingest/ ./ingest/
+COPY analysis/ ./analysis/
+
+COPY --from=web /web/dist ./web/dist
+
+# The data layers last: an 80 MB layer that a code change should never dirty.
+COPY data/processed/ ./data/processed/
+
+RUN useradd --create-home --uid 10001 app && chown -R app:app /app
+USER app
+
+ENV PATH="/app/.venv/bin:$PATH" \
+    SAFEROUTE_LOG_LEVEL=INFO
+
+EXPOSE 8000
+
+# Startup loads the graph and annotates all 171k edges (~7 s on a laptop,
+# noticeably longer on a small shared-CPU instance), so give it a generous
+# start period before failed health checks start counting.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=180s --retries=3 \
+    CMD curl -fsS http://localhost:8000/api/health || exit 1
+
+CMD ["sh", "-c", "uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

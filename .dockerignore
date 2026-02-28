@@ -1,0 +1,28 @@
+.git
+.github
+.venv
+.uv
+__pycache__
+*.py[cod]
+.pytest_cache
+.ruff_cache
+.claude
+
+# Raw downloads and the OSMnx HTTP cache are build-time only — never needed at
+# runtime. data/processed/ is deliberately NOT excluded: Dockerfile.bundled
+# copies it in, and the default Dockerfile simply doesn't COPY it.
+data/raw/
+cache/
+data/processed/*.png
+
+# Frontend is deployed as static files, not from this image.
+web/node_modules
+web/dist
+docs/
+
+*.md
+LICENSE
+Makefile
+.editorconfig
+.dockerignore
+Dockerfile
