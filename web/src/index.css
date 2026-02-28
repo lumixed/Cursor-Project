@@ -116,6 +116,38 @@ input[type="range"] {
   margin-bottom: 14px;
   background: rgba(255, 255, 255, 0.03);
 }
+/* While a route request is in flight the panel still shows the *previous*
+   result. Dim it so the numbers are never read as belonging to the slider
+   position the user just moved to. */
+.stats .body.pending {
+  opacity: 0.4;
+  transition: opacity 120ms ease;
+}
+.stats .updating {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.stats .updating::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 900ms ease-in-out infinite;
+  vertical-align: middle;
+}
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
 .stats .headline {
   font-size: 14px;
   line-height: 1.35;
