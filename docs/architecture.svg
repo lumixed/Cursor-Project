@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 660" width="980" height="660" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#7d8794"/>
+    </marker>
+    <style>
+      .box   { fill: #151a21; stroke: #2b323c; stroke-width: 1.2; rx: 8; }
+      .src   { fill: #16202b; stroke: #2f4256; }
+      .art   { fill: #101922; stroke: #29394a; }
+      .core  { fill: #1a1622; stroke: #453456; }
+      .svc   { fill: #14201c; stroke: #2c4a3d; }
+      .ui    { fill: #221a15; stroke: #5a3c28; }
+      .title { fill: #e8ecf1; font-size: 13px; font-weight: 600; }
+      .sub   { fill: #98a3b0; font-size: 11px; }
+      .lane  { fill: #6f7883; font-size: 11px; font-weight: 700; letter-spacing: .1em; }
+      .file  { fill: #7f8b98; font-size: 10.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .flow  { stroke: #7d8794; stroke-width: 1.4; fill: none; marker-end: url(#arrow); }
+      .note  { fill: #98a3b0; font-size: 11px; font-style: italic; }
+      .rule  { stroke: #262d36; stroke-width: 1; }
+    </style>
+  </defs>
+
+  <rect width="980" height="660" fill="#0b0e12"/>
+
+  <text x="28" y="36" class="title" font-size="16">Safe Route Vancouver — architecture</text>
+  <text x="28" y="56" class="sub">Batch ingest builds an H3 risk surface once; the API scores and routes over it per request.</text>
+
+  <!-- ============ LANE 1 — SOURCES ============ -->
+  <line x1="28" y1="74" x2="952" y2="74" class="rule"/>
+  <text x="28" y="94" class="lane">SOURCES</text>
+
+  <rect class="box src" x="28"  y="106" width="196" height="52"/>
+  <text x="44" y="127" class="title" font-size="12">VPD GeoDASH</text>
+  <text x="44" y="145" class="sub">violent crime · collisions</text>
+
+  <rect class="box src" x="260" y="106" width="196" height="52"/>
+  <text x="276" y="127" class="title" font-size="12">City of Vancouver</text>
+  <text x="276" y="145" class="sub">lighting poles · census</text>
+
+  <rect class="box src" x="492" y="106" width="196" height="52"/>
+  <text x="508" y="127" class="title" font-size="12">OpenStreetMap</text>
+  <text x="508" y="145" class="sub">walk graph · venues</text>
+
+  <rect class="box src" x="724" y="106" width="196" height="52"/>
+  <text x="740" y="127" class="title" font-size="12">TransLink GTFS</text>
+  <text x="740" y="145" class="sub">departures per stop</text>
+
+  <!-- ============ LANE 2 — INGEST ============ -->
+  <line x1="28" y1="180" x2="952" y2="180" class="rule"/>
+  <text x="28" y="200" class="lane">INGEST</text>
+
+  <path class="flow" d="M 126 158 L 126 210"/>
+  <path class="flow" d="M 358 158 L 358 210"/>
+  <path class="flow" d="M 590 158 L 590 210"/>
+  <path class="flow" d="M 822 158 L 822 210"/>
+
+  <rect class="box" x="28" y="210" width="924" height="64"/>
+  <text x="46" y="233" class="title">ingest/ — batch, idempotent; each layer percentile-ranked onto one shared H3 res-9 grid (1,569 hexes)</text>
+  <text x="46" y="253" class="file">crime.py · collisions.py · lighting.py · venues.py · transit.py · census.py · network.py</text>
+  <text x="46" y="269" class="sub">geo.py supplies the shared fixed-bandwidth KDE and percentile ranking used by every layer</text>
+
+  <path class="flow" d="M 490 274 L 490 286"/>
+
+  <rect class="box art" x="28" y="286" width="924" height="44"/>
+  <text x="46" y="306" class="title" font-size="12">data/processed/</text>
+  <text x="180" y="306" class="file">crime · collision · lighting · venue · transit _hexes.parquet   +   walk_graph.graphml</text>
+  <text x="46" y="322" class="sub">gitignored and never committed — the repo carries the pipeline, not the data</text>
+
+  <!-- ============ LANE 3 — CORE ============ -->
+  <line x1="28" y1="350" x2="952" y2="350" class="rule"/>
+  <text x="28" y="370" class="lane">CORE</text>
+
+  <path class="flow" d="M 173 330 L 173 382"/>
+  <path class="flow" d="M 479 330 L 479 382"/>
+
+  <rect class="box core" x="28" y="382" width="290" height="100"/>
+  <text x="44" y="404" class="title" font-size="12">core/scoring.py</text>
+  <text x="44" y="423" class="sub">composite_danger() — one pure function,</text>
+  <text x="44" y="440" class="sub">shared by the map and the router so the</text>
+  <text x="44" y="457" class="sub">two can never drift apart</text>
+  <text x="44" y="474" class="file">w·crime + w·dark + w·empty + w·collision</text>
+
+  <rect class="box core" x="334" y="382" width="290" height="100"/>
+  <text x="350" y="404" class="title" font-size="12">core/routing.py</text>
+  <text x="350" y="423" class="sub">edges annotated once with raw layers;</text>
+  <text x="350" y="440" class="sub">hour-dependent danger evaluated per call</text>
+  <text x="350" y="458" class="file">w(e) = length · (1 + α · danger(e,t))</text>
+  <text x="350" y="475" class="sub">Dijkstra — chosen route + α=0 baseline</text>
+
+  <rect class="box core" x="640" y="382" width="150" height="100"/>
+  <text x="656" y="404" class="title" font-size="12">core/solar.py</text>
+  <text x="656" y="423" class="sub">real sunrise and</text>
+  <text x="656" y="440" class="sub">sunset define</text>
+  <text x="656" y="457" class="sub">"night" — never a</text>
+  <text x="656" y="474" class="sub">fixed clock hour</text>
+
+  <rect class="box core" x="806" y="382" width="146" height="100"/>
+  <text x="822" y="404" class="title" font-size="12">core/config.py</text>
+  <text x="822" y="423" class="sub">weights, bandwidths,</text>
+  <text x="822" y="440" class="sub">H3 resolution, α range</text>
+  <text x="822" y="457" class="sub">— every tunable, read</text>
+  <text x="822" y="474" class="sub">by all three lanes</text>
+
+  <path class="flow" d="M 318 432 L 334 432"/>
+  <path class="flow" d="M 640 432 L 624 432"/>
+
+  <!-- ============ LANE 4 — SERVE ============ -->
+  <line x1="28" y1="502" x2="952" y2="502" class="rule"/>
+  <text x="28" y="522" class="lane">SERVE</text>
+
+  <path class="flow" d="M 400 482 L 400 534"/>
+
+  <rect class="box svc" x="28" y="534" width="440" height="96"/>
+  <text x="44" y="556" class="title" font-size="12">api/main.py — FastAPI</text>
+  <text x="44" y="577" class="file">GET  /api/hexes?hour=</text>
+  <text x="196" y="577" class="sub">whole surface, cached per hour</text>
+  <text x="44" y="596" class="file">POST /api/route</text>
+  <text x="196" y="596" class="sub">route + baseline + stat line</text>
+  <text x="44" y="615" class="file">GET  /api/health</text>
+  <text x="196" y="615" class="sub">what is actually loaded</text>
+
+  <rect class="box ui" x="500" y="534" width="452" height="96"/>
+  <text x="516" y="556" class="title" font-size="12">web/ — React + deck.gl + MapLibre</text>
+  <text x="516" y="577" class="sub">H3 hexagon heatmap · both routes drawn · factor-breakdown tooltip</text>
+  <text x="516" y="596" class="sub">detour + hour sliders · layer inspector · live weight overrides</text>
+  <text x="516" y="615" class="file">state mirrored to the URL hash → every comparison is shareable</text>
+
+  <path class="flow" d="M 468 582 L 500 582"/>
+
+  <text x="28" y="652" class="note">Startup pays the one-time cost (load the graph, annotate every edge); the time-of-day slider then re-scores without re-annotating.</text>
+</svg>
