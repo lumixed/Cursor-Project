@@ -17,6 +17,16 @@ __pycache__/
 .idea/
 .vscode/
 
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+
 # Node / web
 web/node_modules/
 web/dist/
+
+# Local env overrides (.env.example is committed)
+.env
+.env.local
+web/.env
+web/.env.local

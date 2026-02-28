@@ -63,10 +63,7 @@ def kde_density_at(
     px, py = x_all[:n], y_all[:n]
     qx, qy = x_all[n:], y_all[n:]
 
-    if weights is None:
-        w = np.ones(n)
-    else:
-        w = np.asarray(weights, dtype=float)
+    w = np.ones(n) if weights is None else np.asarray(weights, dtype=float)
     total = w.sum()
 
     h2 = bandwidth_m * bandwidth_m

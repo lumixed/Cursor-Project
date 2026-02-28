@@ -35,7 +35,7 @@ from scipy.stats import rankdata, spearmanr
 from core import config
 from ingest import geo
 from ingest.collisions import COLLISION_TYPES
-from ingest.crime import _read_any, VANCOUVER_BBOX
+from ingest.crime import VANCOUVER_BBOX, _read_any
 
 TRAIN_MAX_YEAR = 2020
 TEST_YEARS = (2021, 2025)  # inclusive; 2026 excluded as a partial year
@@ -74,12 +74,16 @@ def backtest(src: Path, bandwidth_m: float = config.KDE_BANDWIDTH_COLLISIONS_M) 
 
     # Predicted risk: KDE from TRAIN points at each hex centroid.
     pred = geo.kde_density_at(
-        train["lat"].to_numpy(), train["lng"].to_numpy(),
-        hexes["lat"].to_numpy(), hexes["lng"].to_numpy(),
+        train["lat"].to_numpy(),
+        train["lng"].to_numpy(),
+        hexes["lat"].to_numpy(),
+        hexes["lng"].to_numpy(),
         bandwidth_m=bandwidth_m,
     )
     # Actual: test collisions binned to hexes.
-    test_cells = pd.Series([h3.latlng_to_cell(la, lo, res) for la, lo in zip(test["lat"], test["lng"])])
+    test_cells = pd.Series(
+        [h3.latlng_to_cell(la, lo, res) for la, lo in zip(test["lat"], test["lng"], strict=True)]
+    )
     test_count = hexes["h3"].map(test_cells.value_counts()).fillna(0).to_numpy()
 
     auc = _auc(pred, test_count)
@@ -112,15 +116,22 @@ def render(res: dict, out: Path) -> None:
     import matplotlib.pyplot as plt
 
     fig, ax = plt.subplots(figsize=(7, 6))
-    ax.plot(res["frac_hexes"] * 100, res["cum_collisions"] * 100, color="#1f9e89", lw=2.5,
-            label=f"KDE risk surface (AUC {res['auc']:.3f})")
+    ax.plot(
+        res["frac_hexes"] * 100,
+        res["cum_collisions"] * 100,
+        color="#1f9e89",
+        lw=2.5,
+        label=f"KDE risk surface (AUC {res['auc']:.3f})",
+    )
     ax.plot([0, 100], [0, 100], color="#888", ls="--", lw=1.2, label="chance (random hex order)")
     for p in (0.10, 0.20):
         ax.axvline(p * 100, color="#ccc", lw=0.8, zorder=0)
     ax.set_xlabel("top X% of hexes by predicted risk (2003–2020 collisions)")
     ax.set_ylabel("% of held-out 2021–2025 collisions captured")
-    ax.set_title("Collision surface — temporal backtest\n"
-                 f"top 10% of hexes capture {res['capture'][0.10]*100:.0f}% of the next years' collisions")
+    ax.set_title(
+        "Collision surface — temporal backtest\n"
+        f"top 10% of hexes capture {res['capture'][0.10] * 100:.0f}% of the next years' collisions"
+    )
     ax.legend(loc="lower right")
     ax.grid(alpha=0.2)
     fig.tight_layout()
@@ -139,7 +150,7 @@ def main() -> int:
     print(f"ROC AUC:  {res['auc']:.3f}   (0.5 = no skill)")
     print(f"Spearman: {res['spearman']:.3f}")
     for p, c in res["capture"].items():
-        print(f"  top {int(p*100):>2d}% of hexes capture {c*100:5.1f}% of held-out collisions")
+        print(f"  top {int(p * 100):>2d}% of hexes capture {c * 100:5.1f}% of held-out collisions")
     render(res, config.DATA_PROCESSED / "backtest_collisions.png")
     return 0
 

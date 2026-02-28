@@ -37,9 +37,9 @@ import sys
 import zipfile
 from pathlib import Path
 
+import h3  # h3 v4 API
 import numpy as np
 import pandas as pd
-import h3  # h3 v4 API
 
 from core import config
 
@@ -96,7 +96,7 @@ def download_vpd_zip(dest: Path) -> Path:
         )
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_bytes(body)
-    print(f"downloaded {len(body)/1e6:.1f} MB -> {dest}")
+    print(f"downloaded {len(body) / 1e6:.1f} MB -> {dest}")
     return dest
 
 
@@ -180,7 +180,7 @@ def _study_hexes(geo: pd.DataFrame, res: int) -> tuple[list[str], np.ndarray, np
     """
     seed = {
         h3.latlng_to_cell(la, lo, res)
-        for la, lo in zip(geo["lat"].to_numpy(), geo["lng"].to_numpy())
+        for la, lo in zip(geo["lat"].to_numpy(), geo["lng"].to_numpy(), strict=True)
     }
     grown: set[str] = set()
     for cell in seed:
@@ -239,10 +239,7 @@ def build_crime_hexes(src: Path, cfg: config.ScoringConfig | None = None) -> pd.
     from ingest.census import CENSUS_POPULATION_PARQUET
 
     if CENSUS_POPULATION_PARQUET.exists():
-        pop = (
-            pd.read_parquet(CENSUS_POPULATION_PARQUET)
-            .set_index("neighbourhood")["population"]
-        )
+        pop = pd.read_parquet(CENSUS_POPULATION_PARQUET).set_index("neighbourhood")["population"]
         rate = (violent / pop * 1000.0).dropna()  # only census-matched areas
         nb_pct = rate.rank(pct=True)
         nb_rate = rate

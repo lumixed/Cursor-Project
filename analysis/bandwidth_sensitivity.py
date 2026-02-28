@@ -10,8 +10,8 @@ either the flat curve justifies 300 m, or a peak argues for revising it.
 
 from __future__ import annotations
 
-from core import config
 from analysis.backtest_collisions import backtest
+from core import config
 
 BANDWIDTHS_M = [100, 150, 300, 450, 600, 900]
 
@@ -28,8 +28,8 @@ def main() -> int:
         r = backtest(src, bandwidth_m=bw)
         star = "  <- current" if bw == config.KDE_BANDWIDTH_COLLISIONS_M else ""
         print(
-            f"{bw:>7} | {r['auc']:.3f} | {r['capture'][0.10]*100:>13.1f}% "
-            f"| {r['capture'][0.20]*100:>13.1f}%{star}"
+            f"{bw:>7} | {r['auc']:.3f} | {r['capture'][0.10] * 100:>13.1f}% "
+            f"| {r['capture'][0.20] * 100:>13.1f}%{star}"
         )
     return 0
 

@@ -1,9 +1,15 @@
 [project]
 name = "safe-route-yvr"
-version = "0.1.0"
-description = "Add your description here"
+version = "1.0.0"
+description = "Walking routes through Vancouver that trade a little distance for lower estimated risk exposure, with an interpretable hex risk surface."
 readme = "README.md"
 requires-python = ">=3.11"
+license = { file = "LICENSE" }
+keywords = ["routing", "geospatial", "h3", "osmnx", "open-data", "vancouver"]
+classifiers = [
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Scientific/Engineering :: GIS",
+]
 dependencies = [
     "fastapi>=0.139.2",
     "geopandas>=1.1.4",
@@ -19,7 +25,46 @@ dependencies = [
     "uvicorn>=0.51.0",
 ]
 
+[project.urls]
+Repository = "https://github.com/lumixed/SafeMaps"
+Issues = "https://github.com/lumixed/SafeMaps/issues"
+
 [dependency-groups]
 dev = [
     "pytest>=9.1.1",
+    "httpx2>=0.29.0",
+    "ruff>=0.14.0",
 ]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config"
+markers = ["artifacts: requires ingested data artifacts (skipped on a fresh clone)"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["web"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle
+    "F",    # pyflakes
+    "I",    # isort
+    "UP",   # pyupgrade
+    "B",    # bugbear
+    "C4",   # comprehensions
+    "SIM",  # simplify
+    "RUF",
+]
+ignore = [
+    "E501",    # line length is handled by the formatter
+    "B008",    # FastAPI Depends/Query in defaults is the documented idiom
+    "RUF001",  # § and en-dashes are intentional in docstrings
+    "RUF002",
+    "RUF003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E402"]  # tests import lazily after fixture-driven path patching

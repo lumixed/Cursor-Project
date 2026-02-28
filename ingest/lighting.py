@@ -20,7 +20,6 @@ import json
 from pathlib import Path
 
 import h3
-import numpy as np
 import pandas as pd
 
 from core import config
@@ -49,7 +48,7 @@ def download_lighting(dest: Path) -> Path:
     resp.raise_for_status()
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_bytes(resp.content)
-    print(f"downloaded {len(resp.content)/1e6:.1f} MB -> {dest}")
+    print(f"downloaded {len(resp.content) / 1e6:.1f} MB -> {dest}")
     return dest
 
 
@@ -83,7 +82,6 @@ def _street_length_per_hex(res: int) -> pd.Series:
     that turns a raw pole count into "poles per 100 m of street" (PRD §5.2).
     """
     import h3
-    import numpy as np
 
     from core.routing import _edge_points
     from ingest.network import build_walk_graph
@@ -109,7 +107,9 @@ def build_lighting_hexes(src: Path, cfg: config.ScoringConfig | None = None) -> 
     hexes = geo.canonical_hexes()
     poles = load_pole_points(src)
 
-    pole_cells = pd.Series([h3.latlng_to_cell(la, lo, res) for la, lo in zip(poles["lat"], poles["lng"])])
+    pole_cells = pd.Series(
+        [h3.latlng_to_cell(la, lo, res) for la, lo in zip(poles["lat"], poles["lng"], strict=True)]
+    )
     counts = pole_cells.value_counts()
     hexes["pole_count"] = hexes["h3"].map(counts).fillna(0).astype(float)
 

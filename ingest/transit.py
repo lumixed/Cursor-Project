@@ -53,7 +53,7 @@ def download_gtfs(dest: Path) -> Path:
         raise RuntimeError(f"expected a zip, got first bytes {body[:16]!r}")
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_bytes(body)
-    print(f"downloaded {len(body)/1e6:.1f} MB -> {dest}")
+    print(f"downloaded {len(body) / 1e6:.1f} MB -> {dest}")
     return dest
 
 
@@ -74,7 +74,9 @@ def stop_departures_by_hour(src: Path) -> pd.DataFrame:
     with zipfile.ZipFile(src) as zf:
         calendar = _read(zf, "calendar.txt")
         trips = _read(zf, "trips.txt", usecols=["trip_id", "service_id"], dtype=str)
-        stops = _read(zf, "stops.txt", usecols=["stop_id", "stop_lat", "stop_lon"], dtype={"stop_id": str})
+        stops = _read(
+            zf, "stops.txt", usecols=["stop_id", "stop_lat", "stop_lon"], dtype={"stop_id": str}
+        )
         stop_times = _read(
             zf,
             "stop_times.txt",
@@ -85,7 +87,9 @@ def stop_departures_by_hour(src: Path) -> pd.DataFrame:
     service_ids = set(calendar.loc[calendar[SERVICE_DAY] == 1, "service_id"].astype(str))
     weekday_trips = set(trips.loc[trips["service_id"].isin(service_ids), "trip_id"])
     st = stop_times[stop_times["trip_id"].isin(weekday_trips)].copy()
-    print(f"{len(service_ids)} weekday services, {len(weekday_trips):,} trips, {len(st):,} stop events")
+    print(
+        f"{len(service_ids)} weekday services, {len(weekday_trips):,} trips, {len(st):,} stop events"
+    )
 
     st["hour"] = st["departure_time"].map(gtfs_hour)
     st = st.dropna(subset=["hour"])
@@ -120,7 +124,9 @@ def build_transit_hexes(src: Path) -> pd.DataFrame:
             # high relative to the city at that time of day.
             pct = geo.percentile_rank(density)
         frames.append(pd.DataFrame({"h3": hexes["h3"], "hour": hour, "transit_pct": pct}))
-        print(f"hour {hour:02d}: {len(sub):,} active stops, {int(sub['departures'].sum()):,} departures")
+        print(
+            f"hour {hour:02d}: {len(sub):,} active stops, {int(sub['departures'].sum()):,} departures"
+        )
 
     return pd.concat(frames, ignore_index=True)
 

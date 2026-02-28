@@ -10,9 +10,10 @@ Caveat honoured (PRD §5.3): a MISSING ``opening_hours`` tag is treated as
 absence never manufactures danger. OSM coverage is patchy/chain-biased; this is a
 proxy, not a census.
 
-Transit frequency (TransLink GTFS) is intentionally NOT included — it needs
-registration. That's a documented gap; stops without night service would
-otherwise look identical to frequent ones.
+This is only half of the eyes-on-the-street signal. Transit service frequency
+is built separately by :mod:`ingest.transit`, and the two are combined at
+scoring time as ``max(open_venue_pct, transit_pct[hour])`` — a street with a
+frequent night bus is not empty even when every venue is shut.
 
     uv run python -m ingest.venues            # queries Overpass (network)
 
@@ -80,8 +81,10 @@ def build_venue_hexes(cfg: config.ScoringConfig | None = None) -> pd.DataFrame:
     # percentile rank collapses to a single mid value and the emptiness gradient
     # is destroyed. A density surface gives every hex a smooth, distinct value.
     density = geo.kde_density_at(
-        venues["lat"].to_numpy(), venues["lng"].to_numpy(),
-        hexes["lat"].to_numpy(), hexes["lng"].to_numpy(),
+        venues["lat"].to_numpy(),
+        venues["lng"].to_numpy(),
+        hexes["lat"].to_numpy(),
+        hexes["lng"].to_numpy(),
     )
     hexes["open_venue_pct"] = geo.percentile_rank(density)
     return hexes[["h3", "open_venue_pct"]]

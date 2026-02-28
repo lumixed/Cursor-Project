@@ -20,7 +20,7 @@ import pandas as pd
 
 from core import config
 from ingest import geo
-from ingest.crime import _read_any, _type_column, VPD_DEFAULT_ZIP, VANCOUVER_BBOX
+from ingest.crime import VANCOUVER_BBOX, VPD_DEFAULT_ZIP, _read_any, _type_column
 
 COLLISION_TYPES = {
     "Vehicle Collision or Pedestrian Struck (with Injury)",
@@ -45,8 +45,10 @@ def build_collision_hexes(src: Path) -> pd.DataFrame:
     hexes = geo.canonical_hexes()
     pts = load_collision_points(src)
     density = geo.kde_density_at(
-        pts["lat"].to_numpy(), pts["lng"].to_numpy(),
-        hexes["lat"].to_numpy(), hexes["lng"].to_numpy(),
+        pts["lat"].to_numpy(),
+        pts["lng"].to_numpy(),
+        hexes["lat"].to_numpy(),
+        hexes["lng"].to_numpy(),
         bandwidth_m=config.KDE_BANDWIDTH_COLLISIONS_M,
     )
     hexes["collision_density"] = density

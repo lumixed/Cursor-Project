@@ -68,8 +68,8 @@ def parse_population(src: Path) -> pd.Series:
     Handles both the full official file and the trimmed extract: skips comment
     lines, locates the ``ID,Variable,...`` header, then the total-population row.
     """
-    lines = [l for l in src.read_text().splitlines() if not l.startswith("#")]
-    header_i = next(i for i, l in enumerate(lines) if l.startswith("ID,Variable"))
+    lines = [ln for ln in src.read_text().splitlines() if not ln.startswith("#")]
+    header_i = next(i for i, ln in enumerate(lines) if ln.startswith("ID,Variable"))
     header = next(csv.reader([lines[header_i]]))
 
     pop_row = None
@@ -82,7 +82,7 @@ def parse_population(src: Path) -> pd.Series:
         raise ValueError(f"no 'Total - Age groups' row found in {src}")
 
     out: dict[str, int] = {}
-    for name, value in zip(header, pop_row):
+    for name, value in zip(header, pop_row, strict=False):
         name = name.strip()
         if name in NON_AREA_COLS or not name:
             continue
